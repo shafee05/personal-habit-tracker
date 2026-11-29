@@ -30,10 +30,7 @@ export const HABIT_COLORS = [
   '#F72585', // pink
 ];
 
-export const HABIT_ICONS = [
-  '💪', '🏃', '📖', '💧', '🧘', '🎯',
-  '💻', '🎨', '🎵', '🥗', '😴', '📝',
-];
+export const HABIT_ICONS = ['💪', '🏃', '📖', '💧', '🧘', '🎯', '💻', '🎨', '🎵', '🥗', '😴', '📝'];
 
 export const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 

@@ -1,5 +1,5 @@
 import type { Habit, TrackerData } from './types';
-import { addDays, toKey } from './dates';
+import { addDays, parseKey, toKey, todayKey } from './dates';
 
 const STORAGE_KEY = 'personal-habit-tracker-v1';
 
@@ -80,10 +80,9 @@ export function isValidHabit(h: unknown): h is Habit {
 export function parseImport(text: string): { habits: Habit[] } | { error: string } {
   try {
     const data = JSON.parse(text) as unknown;
-    const habits = Array.isArray(data)
-      ? data
-      : (data as TrackerData | null)?.habits;
-    if (!Array.isArray(habits)) return { error: 'That file does not look like a habit tracker backup.' };
+    const habits = Array.isArray(data) ? data : (data as TrackerData | null)?.habits;
+    if (!Array.isArray(habits))
+      return { error: 'That file does not look like a habit tracker backup.' };
     const valid = habits.filter(isValidHabit);
     if (valid.length === 0 && habits.length > 0) {
       return { error: 'No valid habits found in that file.' };
@@ -92,4 +91,26 @@ export function parseImport(text: string): { habits: Habit[] } | { error: string
   } catch {
     return { error: 'Could not read that file — it is not valid JSON.' };
   }
+}
+
+function csvCell(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+  return value;
+}
+
+/**
+ * Full history as CSV: one row per habit per scheduled day, oldest first.
+ * Columns: date, habit, done (1 = done, 0 = not done). The analyst's
+ * staple — open it in a spreadsheet and pivot it however you like.
+ */
+export function buildCsv(habits: Habit[], today: string = todayKey()): string {
+  const lines = ['date,habit,done'];
+  for (const h of habits) {
+    const done = new Set(h.checkIns);
+    for (let d = parseKey(h.createdAt); d <= parseKey(today); d = addDays(d, 1)) {
+      const key = toKey(d);
+      lines.push(`${key},${csvCell(h.name)},${done.has(key) ? 1 : 0}`);
+    }
+  }
+  return lines.join('\n') + '\n';
 }
