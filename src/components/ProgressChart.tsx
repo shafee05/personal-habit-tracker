@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Habit } from '../lib/types';
-import { dailySeries } from '../lib/analytics';
+import { dailySeries, movingAverage } from '../lib/analytics';
 import { todayKey } from '../lib/dates';
 
 type Range = 7 | 14 | 30;
@@ -24,10 +24,13 @@ export default function ProgressChart({ habits }: { habits: Habit[] }) {
 
   const innerW = W - PAD_L - PAD_R;
   const innerH = H - PAD_T - PAD_B;
-  const x = (i: number) => PAD_L + (series.length <= 1 ? innerW / 2 : (i / (series.length - 1)) * innerW);
+  const x = (i: number) =>
+    PAD_L + (series.length <= 1 ? innerW / 2 : (i / (series.length - 1)) * innerW);
   const y = (pct: number) => PAD_T + ((100 - pct) / 100) * innerH;
 
-  const line = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.pct).toFixed(1)}`).join(' ');
+  const line = series
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.pct).toFixed(1)}`)
+    .join(' ');
   const area =
     series.length > 0
       ? `${line} L${x(series.length - 1).toFixed(1)},${(PAD_T + innerH).toFixed(1)} L${x(0).toFixed(1)},${(PAD_T + innerH).toFixed(1)} Z`
@@ -36,6 +39,22 @@ export default function ProgressChart({ habits }: { habits: Habit[] }) {
   const latest = series.length > 0 ? series[series.length - 1] : null;
   const avg =
     series.length > 0 ? Math.round(series.reduce((s, p) => s + p.pct, 0) / series.length) : 0;
+  // 7-day moving average, overlaid as a dashed line. The first 6 points
+  // have no average yet — they are left out, not guessed.
+  const ma = movingAverage(
+    series.map((p) => p.pct),
+    7,
+  );
+  const maLine = series
+    .map((_p, i) =>
+      ma[i] === null
+        ? null
+        : `${i === 0 || ma[i - 1] === null ? 'M' : 'L'}${x(i).toFixed(1)},${y(ma[i] as number).toFixed(1)}`,
+    )
+    .filter(Boolean)
+    .join(' ');
+  const maValues = ma.filter((v): v is number => v !== null);
+  const maLast = maValues.length > 0 ? maValues[maValues.length - 1] : null;
 
   return (
     <section className="chart-card" aria-label="Daily completion graph">
@@ -45,7 +64,7 @@ export default function ProgressChart({ habits }: { habits: Habit[] }) {
           <p className="chart-sub">
             {series.length === 0
               ? 'Tick off a habit and your line starts here.'
-              : `${series.length} day${series.length === 1 ? '' : 's'} shown · ${avg}% average · today ${latest?.pct ?? 0}%`}
+              : `${series.length} day${series.length === 1 ? '' : 's'} shown · ${avg}% average · today ${latest?.pct ?? 0}%${maLast !== null ? ` · 7-day avg ${maLast}%` : ''}`}
           </p>
         </div>
         <div className="range-switch" role="group" aria-label="Graph range">
@@ -89,10 +108,38 @@ export default function ProgressChart({ habits }: { habits: Habit[] }) {
           ))}
 
           <path d={area} fill="url(#chartFill)" />
-          <path d={line} fill="none" stroke="#e9c46a" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <path
+            d={line}
+            fill="none"
+            stroke="#e9c46a"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+          {maLine && (
+            <path
+              d={maLine}
+              fill="none"
+              stroke="#b3261e"
+              strokeWidth="2"
+              strokeDasharray="6 4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              <title>7-day moving average</title>
+            </path>
+          )}
 
           {series.map((p, i) => (
-            <circle key={p.key} cx={x(i)} cy={y(p.pct)} r={i === series.length - 1 ? 5 : 3.5} fill={i === series.length - 1 ? '#e9c46a' : '#171717'} stroke="#e9c46a" strokeWidth="2">
+            <circle
+              key={p.key}
+              cx={x(i)}
+              cy={y(p.pct)}
+              r={i === series.length - 1 ? 5 : 3.5}
+              fill={i === series.length - 1 ? '#e9c46a' : '#171717'}
+              stroke="#e9c46a"
+              strokeWidth="2"
+            >
               <title>
                 {p.label}: {p.pct}% ({p.done}/{p.total} done)
               </title>
@@ -106,6 +153,12 @@ export default function ProgressChart({ habits }: { habits: Habit[] }) {
             {latest?.label}
           </text>
         </svg>
+      )}
+      {series.length > 0 && (
+        <p className="chart-legend">
+          <span className="legend-swatch legend-daily" /> Daily completion
+          <span className="legend-swatch legend-ma" /> 7-day moving average
+        </p>
       )}
     </section>
   );

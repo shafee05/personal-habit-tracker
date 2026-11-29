@@ -4,25 +4,23 @@ import { addDays, parseKey, todayKey } from '../lib/dates';
 import {
   bestWeekday,
   computeStreaks,
+  correlationInsight,
   dailySeries,
   insights,
-  perHabitRates,
   weekdayAverages,
+  weekOverWeek,
 } from '../lib/analytics';
-
-interface Props {
-  habits: Habit[];
-}
-
-function pct(n: number): string {
-  return `${Math.round(n * 100)}%`;
-}
+import HabitStatsTable from './HabitStatsTable';
+import MonthlySummary from './MonthlySummary';
+import YearHeatmap from './YearHeatmap';
 
 /**
  * Analytics, computed only from the user's own recorded check-ins.
  * Nothing here is invented — every number comes from habits + checkIns.
+ * The flow of the page: week-over-week trend first, then per-habit
+ * statistics, then patterns (weekday, year, month), then what it means.
  */
-export default function AnalyticsPanel({ habits }: Props) {
+export default function AnalyticsPanel({ habits }: { habits: Habit[] }) {
   const today = todayKey();
 
   const weekSeries = dailySeries(habits, 7, today);
@@ -35,16 +33,31 @@ export default function AnalyticsPanel({ habits }: Props) {
   const bestOverall = habits.reduce((max, h) => Math.max(max, computeStreaks(h, today).best), 0);
   const currentBest = habits.reduce((max, h) => Math.max(max, computeStreaks(h, today).current), 0);
   const bestDay = bestWeekday(habits, 30, today);
-  const rates = perHabitRates(habits, 30, today);
-  const weekdays = weekdayAverages(habits, 30, today);
+  // Weekday bars read Monday to Sunday, like a work week.
+  const weekdays = weekdayAverages(habits, 30, today).sort(
+    (a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7),
+  );
+  const maxWeekday = weekdays.length > 0 ? Math.max(...weekdays.map((w) => w.pct)) : 0;
+  const wow = weekOverWeek(habits, today);
   const lines = insights(habits, today);
+  const correlation = correlationInsight(habits, today);
+  if (correlation) lines.push(correlation);
 
   const monthStart = `${today.slice(0, 8)}01`;
   const monthDays = habits.reduce((sum, h) => {
     let n = 0;
-    for (let d = parseKey(monthStart < h.createdAt ? h.createdAt : monthStart); d <= parseKey(today); d = addDays(d, 1)) n += 1;
+    for (
+      let d = parseKey(monthStart < h.createdAt ? h.createdAt : monthStart);
+      d <= parseKey(today);
+      d = addDays(d, 1)
+    )
+      n += 1;
     return sum + n;
   }, 0);
+
+  const trendLabel =
+    wow.trend === 'improving' ? 'Improving' : wow.trend === 'declining' ? 'Declining' : 'Steady';
+  const trendArrow = wow.trend === 'improving' ? '↑' : wow.trend === 'declining' ? '↓' : '→';
 
   return (
     <section className="stats-view" aria-label="Analytics">
@@ -67,33 +80,27 @@ export default function AnalyticsPanel({ habits }: Props) {
         <div className="stat-card">
           <span className="stat-value">{bestDay ? bestDay.name : '—'}</span>
           <span className="stat-label">Best day of the week</span>
-          <span className="stat-sub">{bestDay ? `${bestDay.pct}% average over the last 30 days` : 'not enough data yet'}</span>
+          <span className="stat-sub">
+            {bestDay ? `${bestDay.pct}% average over the last 30 days` : 'not enough data yet'}
+          </span>
         </div>
       </div>
 
-      <h3>Per habit — last 30 days</h3>
-      {habits.length === 0 ? (
-        <p className="hint">No habits yet. Add one to see analytics here.</p>
-      ) : (
-        <ul className="stat-list">
-          {rates.map(({ habit: h, rate, days }) => (
-            <li key={h.id} className="stat-row">
-              <span className="stat-row-head">
-                <span>{h.icon} {h.name}</span>
-                <span className="stat-row-num">
-                  {pct(rate)} · {days} day{days === 1 ? '' : 's'} · 🔥 {computeStreaks(h, today).current}
-                </span>
-              </span>
-              <span className="bar">
-                <span
-                  className="bar-fill"
-                  style={{ width: `${Math.round(rate * 100)}%`, background: h.color }}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+      {weekSeries.length > 0 && (
+        <div className={`wow-strip trend-${wow.trend}`} role="status">
+          <span className="wow-trend">
+            {trendArrow} {trendLabel}
+          </span>
+          <span>
+            This week {wow.thisWeek}% vs last week {wow.lastWeek}% (
+            {wow.delta >= 0 ? `+${wow.delta}` : wow.delta} pts)
+          </span>
+          <span className="wow-note">A move over 5 points counts as a real change.</span>
+        </div>
       )}
+
+      <h3>Per habit — last 30 days</h3>
+      <HabitStatsTable habits={habits} />
 
       <h3>By weekday — last 30 days</h3>
       {weekdays.length === 0 ? (
@@ -106,7 +113,7 @@ export default function AnalyticsPanel({ habits }: Props) {
               <span className="weekday-track">
                 <span
                   className="weekday-fill"
-                  style={{ height: `${p}%`, background: p === Math.max(...weekdays.map((w) => w.pct)) ? '#e9c46a' : '#7f1d1d' }}
+                  style={{ height: `${p}%`, background: p === maxWeekday ? '#e9c46a' : '#7f1d1d' }}
                 />
               </span>
               <span className="weekday-name">{DAY_LABELS[day]}</span>
@@ -115,11 +122,17 @@ export default function AnalyticsPanel({ habits }: Props) {
         </div>
       )}
 
+      <h3>Your year in days</h3>
+      <YearHeatmap habits={habits} />
+
+      <h3>By month</h3>
+      <MonthlySummary habits={habits} />
+
       <h3>What the data says</h3>
       {lines.length === 0 ? (
         <p className="hint">
-          Check off habits for a few days and insights will appear here — most
-          consistent habit, best weekday, longest streak.
+          Check off habits for a few days and insights will appear here — most consistent habit,
+          best weekday, longest streak.
         </p>
       ) : (
         <ul className="insight-list">
@@ -129,8 +142,9 @@ export default function AnalyticsPanel({ habits }: Props) {
         </ul>
       )}
       <p className="hint">
-        Every number above is computed from your own check-ins. Nothing is
-        invented or estimated.
+        Every number above is computed from your own check-ins. Nothing is invented or estimated.
+        Correlations are patterns, not proof — doing a habit on a good day does not prove it caused
+        the good day.
       </p>
     </section>
   );

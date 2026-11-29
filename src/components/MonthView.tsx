@@ -49,15 +49,23 @@ export default function MonthView({ habits, onToggle }: Props) {
   return (
     <section className="month-view" aria-label="Month calendar">
       <div className="month-nav">
-        <button className="btn ghost small" onClick={() => shift(-1)} aria-label="Previous month">‹ Prev</button>
+        <button className="btn ghost small" onClick={() => shift(-1)} aria-label="Previous month">
+          ‹ Prev
+        </button>
         <h3>{monthName(year, month)}</h3>
-        <button className="btn ghost small" onClick={() => shift(1)} aria-label="Next month">Next ›</button>
+        <button className="btn ghost small" onClick={() => shift(1)} aria-label="Next month">
+          Next ›
+        </button>
       </div>
-      <button className="btn ghost small" onClick={goToday}>Back to today</button>
+      <button className="btn ghost small" onClick={goToday}>
+        Back to today
+      </button>
 
       <div className="cal-grid">
         {WEEKDAY_HEADS.map((h) => (
-          <span key={h} className="cal-head">{h}</span>
+          <span key={h} className="cal-head">
+            {h}
+          </span>
         ))}
         {cells.map((key, i) => {
           if (!key) return <span key={`blank-${i}`} className="cal-cell blank" />;
@@ -81,7 +89,11 @@ export default function MonthView({ habits, onToggle }: Props) {
                   }}
                 />
               )}
-              {t > 0 && <span className="cal-count">{done}/{t}</span>}
+              {t > 0 && (
+                <span className="cal-count">
+                  {done}/{t}
+                </span>
+              )}
             </button>
           );
         })}
@@ -108,7 +120,11 @@ export default function MonthView({ habits, onToggle }: Props) {
                   <button
                     type="button"
                     className={`day-toggle ${done ? 'done' : ''}`}
-                    style={done ? { background: h.color, borderColor: h.color } : { borderColor: h.color }}
+                    style={
+                      done
+                        ? { background: h.color, borderColor: h.color }
+                        : { borderColor: h.color }
+                    }
                     disabled={future}
                     aria-pressed={done}
                     aria-label={`${h.name} on ${selected}`}
@@ -116,7 +132,9 @@ export default function MonthView({ habits, onToggle }: Props) {
                   >
                     {done ? '✓' : ''}
                   </button>
-                  <span>{h.icon} {h.name}</span>
+                  <span>
+                    {h.icon} {h.name}
+                  </span>
                   {future && <em className="hint">not yet</em>}
                 </li>
               );
@@ -124,7 +142,9 @@ export default function MonthView({ habits, onToggle }: Props) {
           </ul>
         )}
       </div>
-      <p className="hint">The bar under each day shows how many of that day's habits were done.</p>
+      <p className="hint">
+        The bar under each day shows how many of that day&rsquo;s habits were done.
+      </p>
     </section>
   );
 }

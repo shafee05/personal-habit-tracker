@@ -6,7 +6,13 @@ interface Props {
   onCancel: () => void;
 }
 
-export default function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: Props) {
+export default function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+}: Props) {
   return (
     <div className="modal-overlay" role="presentation" onClick={onCancel}>
       <div

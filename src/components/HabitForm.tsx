@@ -84,7 +84,11 @@ export default function HabitForm({ initial, onSave, onCancel }: Props) {
         </div>
       </fieldset>
 
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="form-actions">
         <button type="button" className="btn ghost" onClick={onCancel}>

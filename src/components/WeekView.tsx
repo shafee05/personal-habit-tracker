@@ -31,7 +31,9 @@ export default function WeekView({ habits, onToggle }: Props) {
         {habits.map((habit) => (
           <div className="week-row" key={habit.id}>
             <span className="week-habit">
-              <span className="week-icon" style={{ background: `${habit.color}22` }}>{habit.icon}</span>
+              <span className="week-icon" style={{ background: `${habit.color}22` }}>
+                {habit.icon}
+              </span>
               <span className="week-name">{habit.name}</span>
             </span>
             {days.map((d) => {
