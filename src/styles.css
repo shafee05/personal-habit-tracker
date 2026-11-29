@@ -26,7 +26,12 @@ body {
 body {
   background: var(--bg);
   color: var(--cream);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -98,8 +103,12 @@ input:focus-visible {
   background: var(--crimson-bright);
 }
 
-.btn.ghost {
-  background: transparent;
+.btn.ghost:hover {
+  background: var(--surface-2);
+}
+
+.btn.danger-outline:hover {
+  background: var(--surface-2);
 }
 
 .btn.danger {
@@ -196,6 +205,10 @@ input:focus-visible {
   color: var(--muted);
 }
 
+.tabs button:hover {
+  color: var(--cream);
+}
+
 .tabs button.active {
   background: var(--crimson);
   color: #fff;
@@ -275,9 +288,9 @@ input:focus-visible {
 .habit-name {
   font-weight: 700;
   font-size: 17px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Long names wrap onto the next line — never cut off with "...". */
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 .habit-card.done .habit-name {
@@ -399,9 +412,8 @@ input:focus-visible {
 .week-name {
   font-size: 14px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 
 .week-cell {
@@ -436,6 +448,7 @@ input:focus-visible {
 
 .chart-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -674,8 +687,8 @@ input:focus-visible {
 
 .day-toggle {
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 2px solid var(--muted);
   background: transparent;
@@ -849,7 +862,9 @@ input:focus-visible {
 
 .swatch.selected {
   border-color: var(--cream);
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--gold);
 }
 
 .icon-pick {
@@ -995,5 +1010,318 @@ input:focus-visible {
 
   .stat-value {
     font-size: 26px;
+  }
+}
+
+/* ---------- chart legend ---------- */
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legend-swatch + .legend-swatch {
+  margin-left: 10px;
+}
+
+.legend-daily {
+  background: var(--gold);
+}
+
+.legend-ma {
+  background: repeating-linear-gradient(90deg, var(--crimson-bright) 0 6px, transparent 6px 10px);
+}
+
+/* ---------- week over week ---------- */
+
+.wow-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 24px;
+  font-size: 15px;
+}
+
+.wow-trend {
+  font-weight: 800;
+}
+
+.trend-improving .wow-trend {
+  color: var(--gold);
+}
+
+.trend-declining .wow-trend {
+  color: #ff8a80;
+}
+
+.trend-steady .wow-trend {
+  color: var(--muted);
+}
+
+.wow-note {
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- analytics section rhythm ---------- */
+
+.stats-view h3 {
+  margin: 24px 0 12px;
+}
+
+.stats-view h3:first-of-type {
+  margin-top: 0;
+}
+
+/* ---------- consistency ---------- */
+
+.consistency-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.consistency-score {
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.consistency-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.consistency-text span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- stats table ---------- */
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 560px;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-table tbody tr:last-child th,
+.stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.stats-table thead th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stats-table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-habit {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.table-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.consistency-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.consistency-bar {
+  display: inline-block;
+  width: 56px;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.consistency-bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 99px;
+}
+
+/* ---------- heatmap ---------- */
+
+.heatmap-scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.heatmap-months {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 4px;
+  padding-left: 0;
+}
+
+.heatmap-months span {
+  /* One slot per week column (13px cell + 3px gap), but the label may
+   * paint over the next two empty slots — month labels are weeks apart,
+   * so they never collide. Without this, "Nov" clips to "No". */
+  flex: 0 0 auto;
+  width: 48px;
+  margin-right: -32px;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.heatmap-grid {
+  display: flex;
+  gap: 3px;
+}
+
+.heatmap-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.heat-cell {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend-cell {
+  width: 11px;
+  height: 11px;
+}
+
+.heatmap + .hint {
+  margin-top: 8px;
+}
+
+/* ---------- monthly summary ---------- */
+
+.month-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.month-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.month-label {
+  flex: 0 0 auto;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.month-best {
+  font-size: 11px;
+  font-weight: 800;
+  color: #171717;
+  background: var(--gold);
+  border-radius: 99px;
+  padding: 2px 8px;
+}
+
+.month-bar-track {
+  flex: 1;
+}
+
+.month-num {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill,
+  .bar-fill {
+    transition: none;
   }
 }

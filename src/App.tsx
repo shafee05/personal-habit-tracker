@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Habit } from './lib/types';
-import { loadHabits, saveHabits, exampleHabits, parseImport } from './lib/storage';
+import { loadHabits, saveHabits, exampleHabits, parseImport, buildCsv } from './lib/storage';
 import { todayKey } from './lib/dates';
 import HabitCard from './components/HabitCard';
 import HabitForm, { habitFormToHabit, type HabitFormData } from './components/HabitForm';
@@ -39,7 +39,8 @@ export default function App() {
   // appears, fresh and unticked, until it is checked off for that day.
   const todayHabits = habits.filter((h) => today >= h.createdAt);
   const doneToday = todayHabits.filter((h) => h.checkIns.includes(today)).length;
-  const todayPct = todayHabits.length === 0 ? 0 : Math.round((doneToday / todayHabits.length) * 100);
+  const todayPct =
+    todayHabits.length === 0 ? 0 : Math.round((doneToday / todayHabits.length) * 100);
 
   function toggleCheck(habitId: string, dateKey: string = today) {
     if (dateKey > today) return;
@@ -94,6 +95,18 @@ export default function App() {
     setToast('Backup downloaded.');
   }
 
+  function exportCsv() {
+    const blob = new Blob([buildCsv(habits, today)], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `habit-tracker-history-${today}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setShowData(false);
+    setToast('History downloaded as CSV.');
+  }
+
   function onImportFile(file: File | undefined) {
     if (!file) return;
     const reader = new FileReader();
@@ -141,7 +154,11 @@ export default function App() {
           <h1>🔥 Habit Tracker</h1>
           <p className="subtitle">{todayLabel} · the same list, every day</p>
         </div>
-        <button className="btn ghost small" onClick={() => setShowData(true)} aria-label="Data options">
+        <button
+          className="btn ghost small"
+          onClick={() => setShowData(true)}
+          aria-label="Data options"
+        >
           ⋯ Data
         </button>
       </header>
@@ -188,9 +205,9 @@ export default function App() {
                 <p className="empty-emoji">🌱</p>
                 <h2>No habits yet</h2>
                 <p>
-                  Start small. One habit, checked off every day, beats ten
-                  habits you forget by Friday. Your list repeats every day —
-                  tick off what you did, and tomorrow it is fresh again.
+                  Start small. One habit, checked off every day, beats ten habits you forget by
+                  Friday. Your list repeats every day — tick off what you did, and tomorrow it is
+                  fresh again.
                 </p>
                 <div className="empty-actions">
                   <button className="btn primary" onClick={() => setShowAdd(true)}>
@@ -252,7 +269,13 @@ export default function App() {
 
       {showAdd && (
         <div className="modal-overlay" role="presentation" onClick={() => setShowAdd(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="New habit" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="New habit"
+            onClick={(e) => e.stopPropagation()}
+          >
             <HabitForm onSave={addHabit} onCancel={() => setShowAdd(false)} />
           </div>
         </div>
@@ -260,7 +283,13 @@ export default function App() {
 
       {editing && (
         <div className="modal-overlay" role="presentation" onClick={() => setEditing(null)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Edit habit" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Edit habit"
+            onClick={(e) => e.stopPropagation()}
+          >
             <HabitForm initial={editing} onSave={updateHabit} onCancel={() => setEditing(null)} />
           </div>
         </div>
@@ -278,15 +307,24 @@ export default function App() {
 
       {showData && (
         <div className="modal-overlay" role="presentation" onClick={() => setShowData(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Data options" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Data options"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Your data</h2>
             <p className="hint">
-              Everything is stored only in this browser. Export a backup
-              before clearing your browser data.
+              Everything is stored only in this browser. Export a backup before clearing your
+              browser data.
             </p>
             <div className="data-actions">
               <button className="btn primary" onClick={exportData}>
                 ⬇ Export backup (JSON)
+              </button>
+              <button className="btn ghost" onClick={exportCsv}>
+                ⬇ Export history (CSV)
               </button>
               <button className="btn ghost" onClick={() => fileRef.current?.click()}>
                 ⬆ Import backup (JSON)
@@ -301,10 +339,7 @@ export default function App() {
                   e.target.value = '';
                 }}
               />
-              <button
-                className="btn danger-outline"
-                onClick={() => setConfirmReset(true)}
-              >
+              <button className="btn danger-outline" onClick={() => setConfirmReset(true)}>
                 Reset all data…
               </button>
             </div>
