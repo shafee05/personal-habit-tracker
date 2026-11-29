@@ -1,0 +1,137 @@
+import type { Habit } from '../lib/types';
+import { DAY_LABELS } from '../lib/types';
+import { addDays, parseKey, todayKey } from '../lib/dates';
+import {
+  bestWeekday,
+  computeStreaks,
+  dailySeries,
+  insights,
+  perHabitRates,
+  weekdayAverages,
+} from '../lib/analytics';
+
+interface Props {
+  habits: Habit[];
+}
+
+function pct(n: number): string {
+  return `${Math.round(n * 100)}%`;
+}
+
+/**
+ * Analytics, computed only from the user's own recorded check-ins.
+ * Nothing here is invented — every number comes from habits + checkIns.
+ */
+export default function AnalyticsPanel({ habits }: Props) {
+  const today = todayKey();
+
+  const weekSeries = dailySeries(habits, 7, today);
+  const weeklyAvg =
+    weekSeries.length === 0
+      ? 0
+      : Math.round(weekSeries.reduce((s, p) => s + p.pct, 0) / weekSeries.length);
+
+  const totalCheckIns = habits.reduce((sum, h) => sum + h.checkIns.length, 0);
+  const bestOverall = habits.reduce((max, h) => Math.max(max, computeStreaks(h, today).best), 0);
+  const currentBest = habits.reduce((max, h) => Math.max(max, computeStreaks(h, today).current), 0);
+  const bestDay = bestWeekday(habits, 30, today);
+  const rates = perHabitRates(habits, 30, today);
+  const weekdays = weekdayAverages(habits, 30, today);
+  const lines = insights(habits, today);
+
+  const monthStart = `${today.slice(0, 8)}01`;
+  const monthDays = habits.reduce((sum, h) => {
+    let n = 0;
+    for (let d = parseKey(monthStart < h.createdAt ? h.createdAt : monthStart); d <= parseKey(today); d = addDays(d, 1)) n += 1;
+    return sum + n;
+  }, 0);
+
+  return (
+    <section className="stats-view" aria-label="Analytics">
+      <div className="stat-grid">
+        <div className="stat-card">
+          <span className="stat-value">{weeklyAvg}%</span>
+          <span className="stat-label">Weekly average</span>
+          <span className="stat-sub">completion, last 7 days</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-value">{totalCheckIns}</span>
+          <span className="stat-label">Total check-ins</span>
+          <span className="stat-sub">all time · {monthDays} habit-days this month</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-value">🔥 {bestOverall}</span>
+          <span className="stat-label">Best streak</span>
+          <span className="stat-sub">longest run ever · current best {currentBest}</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-value">{bestDay ? bestDay.name : '—'}</span>
+          <span className="stat-label">Best day of the week</span>
+          <span className="stat-sub">{bestDay ? `${bestDay.pct}% average over the last 30 days` : 'not enough data yet'}</span>
+        </div>
+      </div>
+
+      <h3>Per habit — last 30 days</h3>
+      {habits.length === 0 ? (
+        <p className="hint">No habits yet. Add one to see analytics here.</p>
+      ) : (
+        <ul className="stat-list">
+          {rates.map(({ habit: h, rate, days }) => (
+            <li key={h.id} className="stat-row">
+              <span className="stat-row-head">
+                <span>{h.icon} {h.name}</span>
+                <span className="stat-row-num">
+                  {pct(rate)} · {days} day{days === 1 ? '' : 's'} · 🔥 {computeStreaks(h, today).current}
+                </span>
+              </span>
+              <span className="bar">
+                <span
+                  className="bar-fill"
+                  style={{ width: `${Math.round(rate * 100)}%`, background: h.color }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>By weekday — last 30 days</h3>
+      {weekdays.length === 0 ? (
+        <p className="hint">Check off habits for a few days and this appears.</p>
+      ) : (
+        <div className="weekday-bars">
+          {weekdays.map(({ day, pct: p }) => (
+            <div key={day} className="weekday-bar">
+              <span className="weekday-val">{p}%</span>
+              <span className="weekday-track">
+                <span
+                  className="weekday-fill"
+                  style={{ height: `${p}%`, background: p === Math.max(...weekdays.map((w) => w.pct)) ? '#e9c46a' : '#7f1d1d' }}
+                />
+              </span>
+              <span className="weekday-name">{DAY_LABELS[day]}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h3>What the data says</h3>
+      {lines.length === 0 ? (
+        <p className="hint">
+          Check off habits for a few days and insights will appear here — most
+          consistent habit, best weekday, longest streak.
+        </p>
+      ) : (
+        <ul className="insight-list">
+          {lines.map((line) => (
+            <li key={line}>💡 {line}</li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">
+        Every number above is computed from your own check-ins. Nothing is
+        invented or estimated.
+      </p>
+    </section>
+  );
+}
